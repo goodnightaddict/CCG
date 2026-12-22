@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld('ccgDesktop', {
   getPicStats: () => ipcRenderer.invoke('ccg:get-pic-stats'),
   clearPicCache: () => ipcRenderer.invoke('ccg:clear-pic-cache'),
   openPicsFolder: () => ipcRenderer.invoke('ccg:open-pics-folder'),
+  openExternal: (url) => ipcRenderer.invoke('ccg:open-external', url),
 });

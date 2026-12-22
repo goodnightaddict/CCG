@@ -165,6 +165,11 @@ ipcMain.handle('ccg:clear-pic-cache', () => {
   return { ok: true, removed };
 });
 
+ipcMain.handle('ccg:open-external', (_e, url) => {
+  if (typeof url === 'string' && /^https?:\/\//i.test(url)) return shell.openExternal(url);
+  return false;
+});
+
 ipcMain.handle('ccg:open-pics-folder', () => {
   return shell.openPath(getPicsDir());
 });
