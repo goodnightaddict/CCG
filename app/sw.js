@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ccg-v2-shell-v51';
+const CACHE_NAME = 'ccg-v2-shell-v52';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
