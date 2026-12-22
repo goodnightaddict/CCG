@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f97316" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CCG v2" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <title>CCG v2 — لعبة بطاقات الأنمي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Changa:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="/manifest.json?v=50" />
+  <link rel="stylesheet" href="/styles.css?v=50" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brandHome">
+      <div class="brand-logo">CCG</div>
+      <div>
+        <div class="brand-title">CCG v2</div>
+        <div class="brand-sub">عالم البطاقات الكامل</div>
+      </div>
+    </div>
+
+    <div class="topbar-stats" id="topStats" style="display:none">
+      <div class="stat-pill gold"><span id="statCookies">0</span> كوكيز</div>
+      <div class="stat-pill purple"><span id="statShards">0</span> شظية</div>
+      <div class="stat-pill cyan">طابق <span id="statTower">1</span></div>
+    </div>
+
+    <div class="notif-wrap" style="position:relative">
+      <button class="btn btn-outline btn-sm" id="btnNotifCenter" type="button" title="الإشعارات">الإشعارات <span class="nav-badge" id="notifBadge" style="display:none">0</span></button>
+      <div class="notif-panel" id="notifPanel" style="display:none">
+        <div class="row-between" style="padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:8px">
+          <strong class="small">الإشعارات</strong>
+          <button class="btn btn-outline btn-sm" id="btnNotifClear" type="button" style="padding:2px 8px;font-size:11px">مسح الكل</button>
+        </div>
+        <div id="notifList" class="small muted">لا توجد إشعارات جديدة.</div>
+      </div>
+    </div>
+    <button class="btn btn-gold btn-sm" id="btnInstallApp" type="button" style="display:none">تثبيت التطبيق</button>
+    <button class="btn btn-outline btn-sm" id="btnThemeToggle" type="button" title="تبديل الوضع الداكن/الفاتح">فاتح</button>
+    <button class="btn btn-outline btn-sm sound-btn" id="btnHelp">الدليل</button>
+    <button class="btn btn-outline btn-sm sound-btn" id="btnSound" title="تشغيل/كتم المؤثرات الصوتية">الصوت: تشغيل</button>
+    <div class="topbar-user" id="userArea">
+      <a href="/api/auth/discord" class="btn btn-gold btn-sm">دخول بديسكورد</a>
+    </div>
+  </header>
+
+  <nav class="main-nav" id="mainNav">
+    <button class="nav-btn active" data-group="home">الرئيسية</button>
+    <button class="nav-btn" data-group="battle">المعركة</button>
+    <button class="nav-btn" data-group="mycards">بطاقاتي</button>
+    <button class="nav-btn" data-group="market">السوق <span class="nav-badge" id="badge-market" style="display:none">0</span></button>
+    <button class="nav-btn" data-group="progress">التقدم <span class="nav-badge" id="badge-progress" style="display:none">0</span></button>
+    <button class="nav-btn" data-group="community">المجتمع <span class="nav-badge" id="badge-community" style="display:none">0</span></button>
+    <button class="nav-btn" data-group="admin" id="navAdminBtn" style="display:none;border-color:rgba(239,68,68,0.5);color:#fca5a5">الإدارة</button>
+  </nav>
+  <nav class="sub-nav" id="subNav" style="display:none"></nav>
+
+  <main class="container">
+    <!-- HOME -->
+    <section class="tab-panel active" id="tab-home">
+      <div class="home-guest-wrap" id="heroGuest">
+        <div class="home-guest-copy">
+          <div class="home-eyebrow">متزامن مباشرة مع ديسكورد</div>
+          <h1>اجمع بطاقاتك، ابنِ تشكيلتك، وادخل الساحة</h1>
+          <p>نفس الحساب، نفس البطاقات، ونفس المباريات بين ديسكورد والمتصفح: قتال ضد البوت، برج التحديات، PvP مباشر، متجر متجدد، مزادات ومقايضات.</p>
+          <div class="hero-actions">
+            <a href="/api/auth/discord" class="btn btn-gold btn-lg">تسجيل الدخول عبر ديسكورد</a>
+            <button class="btn btn-outline btn-lg" id="btnGuestBrowse">تصفح المتجر والصدارة</button>
+          </div>
+        </div>
+        <div class="home-guest-stats">
+          <div class="hg-item"><strong>PvP &amp; Tower</strong><span>مباريات فورية متزامنة</span></div>
+          <div class="hg-item"><strong>متجر كل ساعتين</strong><span>عروض متجددة ومزادات</span></div>
+          <div class="hg-item"><strong>نظام Pity</strong><span>ضمان سحب البطاقات النادرة</span></div>
+        </div>
+      </div>
+
+      <div id="heroAuth" style="display:none">
+        <div class="home-hub-bar">
+          <div class="profile-info">
+            <img id="homeAvatar" class="avatar-lg" src="" alt="" />
+            <div>
+              <div class="home-user-row">
+                <h2 id="homeUsername">-</h2>
+                <span class="home-title-tag" id="homeTitle">لاعب CCG</span>
+                <span class="copy-id-chip" id="homeCopyId" title="اضغط لنسخ معرفك">نسخ ID</span>
+              </div>
+              <div class="home-kpi-strip">
+                <div class="hkpi"><span>فوز</span><strong id="homeWins">0</strong></div>
+                <div class="hkpi"><span>خسارة</span><strong id="homeLosses">0</strong></div>
+                <div class="hkpi"><span>السلسلة</span><strong id="homeStreak">0</strong></div>
+                <div class="hkpi"><span>المجموعة</span><strong id="homePct">0%</strong></div>
+                <div class="hkpi"><span>أعلى طابق</span><strong id="homeTowerBest">1</strong></div>
+                <div class="hkpi"><span>اليومية</span><strong id="homeDailyStreak">0</strong></div>
+                <div class="hkpi"><span>النسخ</span><strong id="homeTotalCopies">0</strong></div>
+              </div>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button class="btn btn-gold" id="btnDaily">المكافأة اليومية</button>
+            <button class="btn btn-outline" id="btnLuckyBox">صندوق الحظ</button>
+          </div>
+        </div>
+
+        <div class="panel-box" id="weekendBanner" style="display:none;margin-bottom:14px"></div>
+
+        <div class="home-action-grid">
+          <button type="button" class="home-action-card" data-go="battle">
+            <div class="ha-top"><span>ساحة القتال</span><span class="ha-arrow">دخول</span></div>
+            <div class="ha-title">البوت · البرج · PvP</div>
+            <div class="ha-sub">ابدأ مباراة جديدة أو انضم بكود غرفة</div>
+          </button>
+          <button type="button" class="home-action-card" data-go="packs">
+            <div class="ha-top"><span>البكجات</span><span class="ha-arrow">فتح</span></div>
+            <div class="ha-title">فتح 1 أو 5 بكجات</div>
+            <div class="ha-sub">تابع عداد الحظ (Pity) مباشرة</div>
+          </button>
+          <button type="button" class="home-action-card" data-go="titles">
+            <div class="ha-top"><span>الهوية</span><span class="ha-arrow">عرض</span></div>
+            <div class="ha-title"><span id="homeTitlesCount">0/0</span> لقب</div>
+            <div class="ha-sub">اختر لقبك وخلفية الساحة</div>
+          </button>
+          <button type="button" class="home-action-card" data-go="quests">
+            <div class="ha-top"><span>المهام</span><span class="ha-arrow">متابعة</span></div>
+            <div class="ha-title">مهام وإنجازات اليوم</div>
+            <div class="ha-sub">اكسب كوكيز وشظايا إضافية</div>
+          </button>
+        </div>
+
+        <div class="home-main-grid">
+          <div class="panel-box">
+            <div class="row-between" style="margin-bottom:10px">
+              <h3 style="margin:0">عدادات الحظ (Pity)</h3>
+              <span class="small muted">يتحدث بعد كل فتح بكج</span>
+            </div>
+            <div id="pityBox" class="muted">جاري التحميل...</div>
+          </div>
+
+          <div class="home-side-stack">
+            <div class="panel-box">
+              <div class="row-between" style="margin-bottom:8px">
+                <h3 style="margin:0">قوانين الأسبوع</h3>
+                <button class="btn btn-outline btn-sm" id="btnNotifyToggle" type="button">تفعيل الإشعارات</button>
+              </div>
+              <div id="rulesetBox" class="muted">جاري التحميل...</div>
+            </div>
+
+            <div class="panel-box">
+              <h3 style="margin-bottom:8px">آخر المباريات</h3>
+              <div id="matchHistoryBox" class="small muted">سجل الدخول لعرض سجل آخر 20 مباراة.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BATTLE -->
+    <section class="tab-panel" id="tab-battle">
+      <div id="battleLobby">
+        <div class="section-head">
+          <h2>ساحة المعركة</h2>
+          <p class="muted">اختر نمط اللعب وادخل مباشرة باستخدام تشكيلتك المفعلة (يتم إنشاء تشكيلة تلقائية إذا لم تكن لديك واحدة).</p>
+        </div>
+        <div class="mode-grid">
+          <div class="mode-card">
+            <div class="mode-tag tag-bot">PvE</div>
+            <h3>مباراة ضد البوت</h3>
+            <p>واجه ذكاء البوت بتشكيلة عشوائية واكسب كوكيز ومكافآت المهام.</p>
+            <button class="btn btn-gold btn-block" id="btnStartBot">ابدأ ضد البوت</button>
+          </div>
+          <div class="mode-card highlight">
+            <div class="mode-tag tag-tower">TOWER</div>
+            <h3>برج التحديات</h3>
+            <p id="towerInfoText">الطابق الحالي: <strong id="towerFloor">1</strong> · أعلى طابق: <strong id="towerBest">1</strong></p>
+            <p class="muted small" id="towerRewardText">المكافأة القادمة: جاري التحميل...</p>
+            <button class="btn btn-purple btn-block" id="btnStartTower">تحدى حارس الطابق</button>
+          </div>
+          <div class="mode-card">
+            <div class="mode-tag tag-pvp">PvP</div>
+            <h3>تحدي لاعب آخر</h3>
+            <p>أنشئ غرفة وشارك الكود مع صديقك، أو أدخل كود غرفته.</p>
+            <button class="btn btn-outline btn-block" id="btnCreatePvp">إنشاء غرفة</button>
+            <div id="pvpCreatedBox" class="pvp-code-box" style="display:none;flex-direction:column;gap:6px;align-items:center">
+              <div>كود غرفتك: <strong id="pvpMyCode">-</strong></div>
+              <span class="muted small">في انتظار انضمام الخصم... (أو اكتب بديسكورد: !join الكود)</span>
+              <button type="button" class="btn btn-danger btn-sm" id="btnCancelPvp">إلغاء الغرفة</button>
+            </div>
+            <div class="join-row">
+              <input type="text" id="pvpJoinCode" placeholder="أدخل كود الغرفة" maxlength="8" />
+              <button class="btn btn-cyan btn-sm" id="btnJoinPvp">انضمام</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-box" style="margin-top:20px">
+          <div class="row-between" style="margin-bottom:10px">
+            <h3>المباريات المباشرة (ديسكورد + الموقع)</h3>
+            <button class="btn btn-outline btn-sm" id="btnRefreshLive">تحديث</button>
+          </div>
+          <div class="decks-grid" id="liveMatchesGrid"><p class="muted small">لا توجد مباريات نشطة حالياً.</p></div>
+        </div>
+      </div>
+
+      <div id="battleArena" style="display:none">
+        <div class="arena-topbar">
+          <div class="arena-meta">
+            <span class="badge" id="arenaModeBadge">PvE</span>
+            <span>الجولة <strong id="arenaRound">1</strong></span>
+            <span id="arenaTurnBadge" class="turn-badge">دورك</span>
+          </div>
+          <div class="arena-actions">
+            <button class="btn btn-gold btn-sm" id="btnEndTurn">إنهاء الدور</button>
+            <button class="btn btn-danger btn-sm" id="btnForfeit">إلغاء المباراة</button>
+          </div>
+        </div>
+
+        <div id="arenaFlash" class="arena-flash" style="display:none"></div>
+        <div id="arenaResultBanner" class="result-banner" style="display:none">
+          <div id="arenaResultText"></div>
+          <button class="btn btn-gold btn-sm" id="btnBackToLobby">العودة للساحة</button>
+        </div>
+
+        <!-- Opponent side -->
+        <div class="player-strip opp">
+          <div>
+            <strong id="oppName">الخصم</strong>
+            <span class="muted small"> · سحب: <span id="oppDeck">0</span> · يد: <span id="oppHand">0</span></span>
+          </div>
+          <div class="bars">
+            <span class="hp-pill">HP <span id="oppHp">0</span>/<span id="oppMaxHp">0</span></span>
+            <span class="en-pill">EN <span id="oppEnergy">0</span>/<span id="oppMaxEnergy">0</span></span>
+            <button class="btn btn-red btn-sm" id="btnHitPlayer" style="display:none">هجوم مباشر على الخصم</button>
+          </div>
+        </div>
+
+        <div class="arena-field" id="arenaField">
+          <div class="arena-fx-layer" id="arenaFxLayer"></div>
+          <div class="arena-field-scrim">
+            <div class="arena-main-grid">
+              <div class="md-turn-banner" id="mdTurnBanner" style="display:none"></div>
+              <div class="md-result-banner" id="mdResultBanner" style="display:none"></div>
+              <div class="arena-rows-col">
+                <div class="row-label">الصف الخلفي للخصم</div>
+                <div class="board-row slot-grid" id="oppBackRow"></div>
+                <div class="row-label">الصف الأمامي للخصم</div>
+                <div class="board-row slot-grid" id="oppFrontRow"></div>
+
+                <div class="arena-divider md-center-hub">
+                  <span id="arenaCenterStatus">الجولة 1 | ساحة القتال</span>
+                  <div class="arena-center-event" id="arenaCenterEvent">بدأت المباراة — في انتظار أول حركة.</div>
+                </div>
+
+                <div class="row-label">صفك الأمامي</div>
+                <div class="board-row slot-grid" id="myFrontRow"></div>
+                <div class="row-label">صفك الخلفي</div>
+                <div class="board-row slot-grid" id="myBackRow"></div>
+              </div>
+              <aside class="arena-side-col">
+                <button type="button" class="grave-box" id="oppGraveBox" title="اضغط لعرض مقبرة الخصم بالترتيب الزمني">
+                  <div class="grave-title">آخر بطاقة للخصم | المقبرة: <span id="oppGraveCount">0</span></div>
+                  <div class="grave-card-slot" id="oppGravePreview"><span class="muted small">المقبرة فارغة</span></div>
+                  <div class="grave-hint">اضغط لعرض المقبرة</div>
+                </button>
+                <button type="button" class="grave-box mine" id="myGraveBox" title="اضغط لعرض مقبرتك بالترتيب الزمني">
+                  <div class="grave-title">آخر بطاقة لك | المقبرة: <span id="myGraveCount">0</span></div>
+                  <div class="grave-card-slot" id="myGravePreview"><span class="muted small">المقبرة فارغة</span></div>
+                  <div class="grave-hint">اضغط لعرض المقبرة</div>
+                </button>
+              </aside>
+            </div>
+          </div>
+        </div>
+
+        <div class="unit-action-bar" id="unitActionBar" style="display:none">
+          <span class="small">الوحدة المختارة: <strong id="selUnitName">-</strong></span>
+          <div class="arena-actions">
+            <button class="btn btn-cyan btn-sm" id="btnMoveUnit">تغيير الصف (5 طاقة)</button>
+            <button class="btn btn-danger btn-sm" id="btnSacUnit">تضحية</button>
+            <button class="btn btn-outline btn-sm" id="btnCancelSel">إلغاء</button>
+          </div>
+        </div>
+
+        <div class="player-strip me">
+          <div>
+            <strong id="myName">أنت</strong>
+            <span class="muted small"> · سحب: <span id="myDeck">0</span></span>
+          </div>
+          <div class="bars">
+            <span class="hp-pill good">HP <span id="myHp">0</span>/<span id="myMaxHp">0</span></span>
+            <span class="en-pill">EN <span id="myEnergy">0</span>/<span id="myMaxEnergy">0</span></span>
+          </div>
+        </div>
+
+        <div class="last-event-bar" id="lastEventBar">
+          <div class="le-main">
+            <span class="le-pill">آخر حدث</span>
+            <span class="le-text" id="lastEventText">بدأت المباراة — في انتظار أول حركة.</span>
+          </div>
+          <div class="le-prev" id="prevEventText"></div>
+        </div>
+
+        <div class="hand-wrap">
+          <div class="hand-header">يدك (اضغط على بطاقة ثم اضغط خانة فارغة للاستدعاء، أو اضغط مرتين للتكبير)</div>
+          <div class="hand-cards" id="myHand"></div>
+        </div>
+
+        <div class="arena-bottom-grid">
+          <div class="panel-box log-box">
+            <h4>سجل المعركة</h4>
+            <div id="battleLog" class="battle-log"></div>
+          </div>
+          <div class="panel-box match-chat-box" id="matchChatBox">
+            <div class="row-between" style="margin-bottom:6px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h4 style="margin:0">دردشة المباراة</h4>
+                <span class="chat-status-pill" id="matchChatStatus">جاري الاتصال...</span>
+              </div>
+              <button class="btn btn-outline btn-sm" id="btnToggleMatchChat" type="button">إخفاء</button>
+            </div>
+            <div id="matchChatBody">
+              <div class="chat-messages match-chat-messages" id="matchChatMessages">
+                <p class="muted small">لا توجد رسائل في هذه المباراة بعد.</p>
+              </div>
+              <div class="chat-input-row">
+                <input type="text" id="matchChatInput" placeholder="اكتب رسالة داخل المباراة..." maxlength="400" />
+                <button class="btn btn-gold btn-sm" id="btnSendMatchChat" type="button">إرسال</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PACKS -->
+    <section class="tab-panel" id="tab-packs">
+      <div class="section-head">
+        <h2>البكجات</h2>
+        <p class="muted">افتح بكجاً واحداً أو 5 بكجات متتالية مع عرض البطاقات المتحرك.</p>
+      </div>
+      <div class="packs-grid" id="packsGrid"></div>
+    </section>
+
+    <!-- COLLECTION -->
+    <section class="tab-panel" id="tab-collection">
+      <div class="section-head row-between">
+        <div>
+          <h2>مجموعتي</h2>
+          <p class="muted" id="collectionSummary">-</p>
+        </div>
+        <div class="filters">
+          <input type="text" id="colSearch" placeholder="ابحث عن بطاقة..." />
+          <select id="colRank">
+            <option value="">كل التصنيفات</option>
+            <option>SSS</option><option>SS</option><option>S</option>
+            <option>A</option><option>B</option><option>C</option>
+            <option>D</option><option>E</option><option>F</option>
+          </select>
+          <select id="colType">
+            <option value="">كل الأنواع</option>
+            <option value="monster">وحش</option>
+            <option value="spell">سحر</option>
+          </select>
+          <select id="colSort">
+            <option value="rank">الأعلى ندرة</option>
+            <option value="copies">الأكثر نسخاً</option>
+            <option value="cost">الأقل تكلفة</option>
+            <option value="name">الاسم</option>
+          </select>
+          <button class="btn btn-purple btn-sm" id="btnDismantleDupes">تفكيك المكررات</button>
+        </div>
+      </div>
+      <div class="cards-grid" id="collectionGrid"></div>
+    </section>
+
+    <!-- DECKS -->
+    <section class="tab-panel" id="tab-decks">
+      <div class="section-head row-between">
+        <div>
+          <h2>التشكيلات</h2>
+          <p class="muted">اختر تشكيلتك المفعلة للمعركة والبرج، أو أنشئ تشكيلة تلقائية فوراً.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-cyan" id="btnNewDeck">إنشاء تشكيلة جديدة</button>
+          <button class="btn btn-gold" id="btnAutoDeck">إنشاء تشكيلة تلقائية</button>
+        </div>
+      </div>
+      <div class="decks-grid" id="decksGrid"></div>
+    </section>
+
+    <!-- CRAFT -->
+    <section class="tab-panel" id="tab-craft">
+      <div class="section-head row-between">
+        <div>
+          <h2>ورشة الصناعة</h2>
+          <p class="muted">اصنع أي بطاقة غير محدودة باستخدام الشظايا.</p>
+        </div>
+        <div class="filters">
+          <input type="text" id="craftSearch" placeholder="ابحث بالاسم..." />
+          <select id="craftRank">
+            <option value="">كل التصنيفات</option>
+            <option>SS</option><option>S</option><option>A</option>
+            <option>B</option><option>C</option><option>D</option><option>E</option><option>F</option>
+          </select>
+        </div>
+      </div>
+      <div class="cards-grid" id="craftGrid"></div>
+    </section>
+
+    <!-- MARKET -->
+    <section class="tab-panel" id="tab-market">
+      <div class="section-head row-between">
+        <div>
+          <h2>المتجر والمزادات والوفرة</h2>
+          <p class="muted">عمولة الخادم 5% على البيع المباشر · مزايدات حية · تتبع البطاقات المحدودة.</p>
+        </div>
+        <div class="seg-btns">
+          <button class="seg active" data-msub="shop">المتجر الدوري</button>
+          <button class="seg" data-msub="fixed">عروض ثابتة</button>
+          <button class="seg" data-msub="auctions">المزادات المباشرة</button>
+          <button class="seg" data-msub="supply">وفرة المحدودات</button>
+          <button class="seg" data-msub="trade">المقايضات</button>
+        </div>
+      </div>
+
+      <div id="marketSubShop">
+        <div class="panel-box" style="margin-bottom:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border:1px solid rgba(212,175,55,0.45);background:rgba(212,175,55,0.08)">
+          <div>
+            <strong style="color:#fde68a">المتجر المحدث كل ساعتين</strong>
+            <div class="small muted">عروض محدودة تتبدل تلقائياً لكل نافذة زمنية</div>
+          </div>
+          <span class="chip chip-gold" id="shopTimerText">يتجدد تلقائياً كل ساعتين</span>
+        </div>
+        <div class="cards-grid" id="shopGrid"></div>
+      </div>
+
+      <div id="marketSubFixed" style="display:none">
+        <div style="margin-bottom:12px">
+          <label class="toggle-chip">
+            <input type="checkbox" id="marketMineOnly" />
+            <span>عروضي فقط</span>
+          </label>
+        </div>
+        <div class="cards-grid" id="marketGrid"></div>
+      </div>
+
+      <div id="marketSubAuctions" style="display:none">
+        <div class="panel-box" style="margin-bottom:14px">
+          <h3 style="margin-bottom:8px">بدء مزاد جديد</h3>
+          <p class="small muted" style="margin-bottom:10px">اختر بطاقة من مجموعتك، حدد سعر البداية والمدة (من 2 إلى 60 دقيقة).</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <input type="text" id="aucCardInput" list="allCardsDatalist" placeholder="اسم أو معرف البطاقة" style="flex:1;min-width:190px" />
+            <input type="number" id="aucStartPrice" placeholder="سعر البداية" min="50" value="100" style="width:125px" />
+            <input type="number" id="aucMinutes" placeholder="الدقائق" min="2" max="60" value="10" style="width:105px" />
+            <button class="btn btn-gold" id="btnCreateAuctionTop" type="button">بدء المزاد</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="auctionsGrid"></div>
+      </div>
+
+      <div id="marketSubTrade" style="display:none">
+        <div class="panel-box" style="max-width:560px">
+          <h3>اقتراح مقايضة مع لاعب</h3>
+          <p class="small muted" style="margin-bottom:12px">أدخل معرف ديسكورد (ID) للطرف الآخر وحدد ما ستعطيه وما تطلبه.</p>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <input type="text" id="trToId" placeholder="معرف اللاعب الآخر (Discord User ID)" />
+            <div class="join-row">
+              <input type="text" id="trGiveCard" list="allCardsDatalist" placeholder="البطاقة التي ستعطيها (اختياري)" />
+              <input type="number" id="trGiveCookies" placeholder="كوكيز تعطيها" min="0" value="0" style="max-width:130px" />
+            </div>
+            <div class="join-row">
+              <input type="text" id="trWantCard" list="allCardsDatalist" placeholder="البطاقة التي تريدها (اختياري)" />
+              <input type="number" id="trWantCookies" placeholder="كوكيز تطلبها" min="0" value="0" style="max-width:130px" />
+            </div>
+            <button class="btn btn-gold" id="btnProposeTrade">إرسال عرض المقايضة</button>
+          </div>
+        </div>
+        <div class="split-2" style="margin-top:16px">
+          <div class="panel-box">
+            <div class="row-between" style="margin-bottom:8px">
+              <h3 style="margin:0">العروض الواردة لك</h3>
+              <button type="button" class="btn btn-outline btn-sm" id="btnRefreshTrades">تحديث</button>
+            </div>
+            <div id="incomingTradesBox" class="muted small">لا توجد عروض واردة حالياً.</div>
+          </div>
+          <div class="panel-box">
+            <h3 style="margin-bottom:8px">العروض التي أرسلتها</h3>
+            <div id="outgoingTradesBox" class="muted small">لا توجد عروض صادرة حالياً.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="marketSubSupply" style="display:none">
+        <div class="cards-grid" id="supplyGrid"></div>
+      </div>
+    </section>
+
+    <!-- WISHLIST -->
+    <section class="tab-panel" id="tab-wishlist">
+      <div class="section-head">
+        <h2>قائمة الأماني</h2>
+        <p class="muted">أضف حتى 10 بطاقات ترغب بالحصول عليها.</p>
+      </div>
+      <div class="wishlist-add-row">
+        <input type="text" id="wishInput" list="allCardsDatalist" placeholder="اكتب اسم البطاقة..." />
+        <datalist id="allCardsDatalist"></datalist>
+        <button class="btn btn-gold" id="btnWishAdd">إضافة</button>
+      </div>
+      <div class="cards-grid" id="wishlistGrid"></div>
+    </section>
+
+    <!-- QUESTS & SYNERGY -->
+    <section class="tab-panel" id="tab-quests">
+      <div class="panel-box guess-box" style="margin-bottom:20px">
+        <div class="row-between">
+          <div>
+            <h3>تحدي تخمين البطاقة اليومي</h3>
+            <p class="small muted">خمّن البطاقة من الصورة المموّهة والتلميح واربح كوكيز فورية.</p>
+          </div>
+          <button class="btn btn-gold" id="btnStartGuess">ابدأ جولة تخمين</button>
+        </div>
+        <div id="guessArea" style="display:none;margin-top:14px">
+          <div class="guess-layout">
+            <img id="guessImg" class="guess-img" src="" alt="Guess Card" />
+            <div style="flex:1;min-width:200px">
+              <div class="badge" id="guessHint">-</div>
+              <div class="small muted" style="margin:8px 0">الوقت المتبقي: <strong id="guessTimer">15</strong> ثانية</div>
+              <div class="guess-options" id="guessOptions"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-head row-between">
+        <div>
+          <h2>المهام اليومية والتناغم</h2>
+          <p class="muted">أنجز المهام اليومية واستلم مكافآتك من الكوكيز والشظايا.</p>
+        </div>
+        <button class="btn btn-gold" id="btnClaimQuests">استلام المكافآت المكتملة</button>
+      </div>
+      <div class="quests-grid" id="questsGrid"></div>
+      <div class="panel-box" style="margin-top:20px">
+        <div class="row-between" style="margin-bottom:10px">
+          <h3>الإنجازات</h3>
+          <button class="btn btn-gold btn-sm" id="btnClaimAchievements">استلام مكافآت الإنجازات</button>
+        </div>
+        <div class="quests-grid" id="achievementsGrid"></div>
+      </div>
+      <div class="panel-box" style="margin-top:20px">
+        <h3>تناغم العائلات (Family Synergy)</h3>
+        <div id="synergyBox" class="muted">جاري التحميل...</div>
+      </div>
+    </section>
+
+    <!-- TITLES & BACKGROUNDS -->
+    <section class="tab-panel" id="tab-titles">
+      <div class="section-head row-between">
+        <div>
+          <h2>الألقاب والمزايا</h2>
+          <p class="muted" id="titlesSummaryText">جاري التحميل...</p>
+        </div>
+        <button class="btn btn-gold" id="btnClaimTitles">استلام مكافآت الألقاب</button>
+      </div>
+      <div class="perks-box" id="perksBox" style="display:none"></div>
+      <div class="titles-grid" id="titlesGrid"></div>
+
+    </section>
+
+    <!-- BACKGROUNDS -->
+    <section class="tab-panel" id="tab-backgrounds">
+      <div class="section-head row-between">
+        <div>
+          <h2>خلفيات الموقع والحلبة</h2>
+          <p class="muted" id="bgSummaryText">يمكنك اختيار خلفية مستقلة للموقع وأخرى خاصة بحلبة المعركة.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-outline btn-sm" id="btnClearSiteBg" type="button">إزالة خلفية الموقع</button>
+          <div class="seg-btns">
+          <button class="seg active" data-bgf="all">الكل</button>
+          <button class="seg" data-bgf="owned">مملوكة</button>
+          <button class="seg" data-bgf="buy">للشراء</button>
+          <button class="seg" data-bgf="locked">مقفلة بشرط</button>
+          </div>
+        </div>
+      </div>
+      <div class="bg-grid" id="backgroundsGrid"></div>
+    </section>
+
+    <!-- CLANS -->
+    <section class="tab-panel" id="tab-clans">
+      <div class="section-head">
+        <h2>الكلانات</h2>
+        <p class="muted">أنشئ كلاناً أو انضم لكلان أصدقائك واجمعوا النقاط للمكافآت الأسبوعية.</p>
+      </div>
+      <div id="myClanBox" class="panel-box" style="margin-bottom:18px">جاري التحميل...</div>
+      <div class="panel-box">
+        <h3>ترتيب الكلانات</h3>
+        <div id="clansLbBox" class="muted">جاري التحميل...</div>
+      </div>
+    </section>
+
+    <!-- CATALOG -->
+    <section class="tab-panel" id="tab-catalog">
+      <div class="section-head row-between">
+        <div>
+          <h2>موسوعة البطاقات</h2>
+          <p class="muted" id="catalogSummary">تصفح جميع بطاقات اللعبة.</p>
+        </div>
+        <div class="filters">
+          <input type="text" id="catSearch" placeholder="ابحث بالاسم أو الوصف..." />
+          <select id="catRank">
+            <option value="">كل التصنيفات</option>
+            <option>SSS</option><option>SS</option><option>S</option>
+            <option>A</option><option>B</option><option>C</option>
+            <option>D</option><option>E</option><option>F</option>
+          </select>
+          <select id="catType">
+            <option value="">كل الأنواع</option>
+            <option value="monster">وحش</option>
+            <option value="spell">سحر</option>
+          </select>
+        </div>
+      </div>
+      <div class="cards-grid" id="catalogGrid"></div>
+    </section>
+
+    <!-- CHAT (Linked to Discord) -->
+    <section class="tab-panel" id="tab-chat">
+      <div class="section-head row-between">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <h2>الدردشة المباشرة (مرتبطة بديسكورد)</h2>
+            <span class="chat-status-pill" id="chatStatusBadge">جاري الفحص...</span>
+          </div>
+          <p class="muted">أي رسالة ترسلها هنا تظهر في قناة الدردشة بديسكورد، ورسائل ديسكورد تظهر هنا فوراً.</p>
+        </div>
+        <button class="btn btn-outline btn-sm" id="btnRefreshChat">تحديث</button>
+      </div>
+      <div class="panel-box chat-box">
+        <div class="chat-messages" id="chatMessages"><p class="muted small">لا توجد رسائل بعد.</p></div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" placeholder="اكتب رسالتك هنا (ستظهر في ديسكورد أيضاً)..." maxlength="400" />
+          <button class="btn btn-gold" id="btnSendChat">إرسال</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPECTATE MODAL -->
+        <!-- LEADERBOARD -->
+    <section class="tab-panel" id="tab-leaderboard">
+      <div class="section-head row-between">
+        <h2>لوحة الصدارة</h2>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="seg-btns">
+            <button class="seg active" data-lb="wins">الانتصارات</button>
+            <button class="seg" data-lb="tower">البرج</button>
+            <button class="seg" data-lb="cookies">الكوكيز</button>
+            <button class="seg" data-lb="cards">البطاقات</button>
+          </div>
+          <button class="btn btn-gold btn-sm" id="btnClaimWeeklyLb">مكافأة الأسبوع</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اللاعب</th>
+              <th>فوز / خسارة</th>
+              <th>أعلى طابق</th>
+              <th>كوكيز</th>
+              <th>بطاقات</th>
+            </tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ADMIN PANEL (strictly visible & usable only by ADMIN_USER_IDS) -->
+    <section class="tab-panel" id="tab-admin">
+      <div class="section-head row-between">
+        <div>
+          <h2>لوحة الإدارة الخاصة</h2>
+          <p class="muted">متاحة حصرياً للحسابات المحددة في <code>ADMIN_USER_IDS</code> داخل ملف <code>.env</code>.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" id="btnAdminReload" type="button">إعادة تحميل البطاقات</button>
+          <button class="btn btn-danger btn-sm" id="btnAdminClearChat" type="button">تنظيف الدردشة</button>
+        </div>
+      </div>
+
+      <div id="adminStatsGrid" class="quick-grid" style="margin-bottom:16px"></div>
+
+      <div class="split-2">
+        <div class="panel-box">
+          <h3>منح كوكيز / شظايا / بطاقة للاعب</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+            <input type="text" id="admTargetId" placeholder="معرف اللاعب (Discord User ID)" />
+            <div class="join-row">
+              <input type="number" id="admCookies" placeholder="كوكيز" min="0" value="0" />
+              <input type="number" id="admShards" placeholder="شظايا" min="0" value="0" />
+            </div>
+            <input type="text" id="admCardId" list="allCardsDatalist" placeholder="اسم أو معرف البطاقة (اختياري)" />
+            <button class="btn btn-gold" id="btnAdminGive" type="button">تنفيذ المنح</button>
+          </div>
+        </div>
+        <div class="panel-box">
+          <h3>إرسال إعلان رسمي (الموقع + ديسكورد)</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+            <input type="text" id="admAnnounceText" placeholder="اكتب نص الإعلان الرسمي..." maxlength="400" />
+            <button class="btn btn-purple" id="btnAdminAnnounce" type="button">نشر الإعلان</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-2" style="margin-top:16px">
+        <div class="panel-box">
+          <h3>فحص لاعب وسحب موارد وتحديد الطابق</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+            <div class="join-row">
+              <input type="text" id="admLookupId" placeholder="معرف اللاعب (Discord User ID)" />
+              <button class="btn btn-outline btn-sm" id="btnAdminLookup" type="button">فحص</button>
+            </div>
+            <div id="admPlayerResult" class="small muted">أدخل معرف اللاعب لعرض رصيده، شظاياه، انتصاراته وطابقه.</div>
+            <div class="join-row">
+              <input type="number" id="admTakeCookies" placeholder="سحب كوكيز" min="0" value="0" />
+              <input type="number" id="admTakeShards" placeholder="سحب شظايا" min="0" value="0" />
+              <button class="btn btn-danger btn-sm" id="btnAdminTake" type="button">سحب</button>
+            </div>
+            <div class="join-row">
+              <input type="number" id="admTowerFloor" placeholder="الطابق الجديد" min="1" max="999" value="1" />
+              <button class="btn btn-gold btn-sm" id="btnAdminSetTower" type="button">تحديد الطابق</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel-box">
+          <div class="row-between" style="margin-bottom:10px">
+            <h3 style="margin:0">إدارة المباريات والغرف النشطة</h3>
+            <button class="btn btn-outline btn-sm" id="btnAdminRefreshMatches" type="button">تحديث</button>
+          </div>
+          <div id="adminMatchesBox" class="small muted">جاري التحميل...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CARD ACTION MODAL -->
+  <div class="modal-backdrop" id="cardModal" style="display:none">
+    <div class="modal">
+      <button class="modal-close" id="cardModalClose">×</button>
+      <div class="modal-body" id="cardModalBody"></div>
+    </div>
+  </div>
+
+  <!-- PACK REVEAL MODAL -->
+  <div class="modal-backdrop" id="packModal" style="display:none">
+    <div class="modal modal-wide">
+      <button class="modal-close" id="packModalClose">×</button>
+      <div class="row-between" style="margin-bottom:12px">
+        <h3 id="packRevealTitle">البطاقات المكتسبة</h3>
+        <button class="btn btn-outline btn-sm" id="btnSkipTeaser" style="display:none">عرض الكل فوراً</button>
+      </div>
+      <div id="packTeaserBox" class="pack-teaser" style="display:none">
+        <img id="packTeaserImg" src="" alt="Rare Pull" />
+        <div class="pack-teaser-label" id="packTeaserLabel">سحب نادر!</div>
+      </div>
+      <div class="reveal-grid" id="packRevealGrid"></div>
+    </div>
+  </div>
+
+  <!-- ATTACK MINI-GAME MODAL -->
+  <div class="modal-backdrop" id="mgModal" style="display:none">
+    <div class="modal mg-modal">
+      <div class="mg-badge">تحدي الهجوم السريع</div>
+      <h3>اضغط زر <span class="mg-target" id="mgTargetWord">-</span> الآن!</h3>
+      <p class="small muted" id="mgNote"></p>
+      <div class="mg-timer-bar"><div class="mg-timer-fill" id="mgTimerFill"></div></div>
+      <div class="mg-time-text" id="mgTimeText">0.0 ث</div>
+      <div class="mg-buttons" id="mgButtons"></div>
+    </div>
+  </div>
+
+  <!-- DECK EDITOR MODAL -->
+  <div class="modal-backdrop" id="deckModal" style="display:none">
+    <div class="modal modal-wide">
+      <button class="modal-close" id="deckModalClose">×</button>
+      <h3 id="deckModalTitle" style="margin-bottom:12px">تعديل التشكيلة</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <input type="text" id="deckEditName" placeholder="اسم التشكيلة" maxlength="40" style="flex:1;min-width:180px" />
+        <input type="text" id="deckEditSearch" placeholder="ابحث في بطاقاتك..." style="flex:1;min-width:160px" />
+        <select id="deckEditRank">
+          <option value="">كل التصنيفات</option>
+          <option>SSS</option><option>SS</option><option>S</option>
+          <option>A</option><option>B</option><option>C</option>
+          <option>D</option><option>E</option><option>F</option>
+        </select>
+        <label class="toggle-chip" style="white-space:nowrap">
+          <input type="checkbox" id="deShowUnowned" />
+          <span>عرض غير المملوكة</span>
+        </label>
+        <button class="btn btn-outline btn-sm" id="btnDeckClearFilters" type="button">مسح الفلتر</button>
+      </div>
+      <div class="row-between" style="margin-bottom:10px">
+        <span class="badge" id="deckEditCount">0 / 30</span>
+        <span class="small muted" id="deckLeaderNote">اضغط لاختيار/إزالة البطاقة · زر "قائد" لتعيين قائد التشكيلة</span>
+        <button class="btn btn-gold btn-sm" id="btnSaveDeck">حفظ التشكيلة</button>
+      </div>
+      <div class="cards-grid deck-picker-grid" id="deckPickerGrid"></div>
+    </div>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div class="modal-backdrop" id="helpModal" style="display:none">
+    <div class="modal">
+      <button class="modal-close" id="helpModalClose">×</button>
+      <h3 style="margin-bottom:12px">دليل لعبة CCG v2</h3>
+      <div class="small" style="line-height:1.85;color:var(--muted)">
+        <p><strong style="color:var(--text)">• المعارك:</strong> اختر ضد البوت أو برج التحديات أو PvP بكود الغرفة. كل صف يتسع لـ 3 وحوش (أمامي وخلفي).</p>
+        <p><strong style="color:var(--text)">• تحدي الهجوم:</strong> عند الهجوم يظهر نفس تحدي البوت بالرموز (سيف/درع/سهم/مخلب/نار). كل فشل يزيد الوقت وعدد الأزرار الصحيحة.</p>
+        <p><strong style="color:var(--text)">• التشكيلات:</strong> أنشئ أو عدّل أو احذف أي تشكيلة وحدد القائد مباشرة من تبويب التشكيلات.</p>
+        <p><strong style="color:var(--text)">• البكجات والـ Pity:</strong> فتح 1 أو 5 بكجات مع عرض GIF خاص عند سحب S/SS/SSS.</p>
+        <p><strong style="color:var(--text)">• الاقتصاد:</strong> المتجر الدوري (يتجدد كل ساعتين)، عروض اللاعبين الثابتة (عمولة 5%)، المزادات المباشرة، المقايضات، الصناعة بالشظايا، والدمج (Fusion).</p>
+        <p><strong style="color:var(--text)">• الحماية:</strong> استخدم زر قفل الحماية داخل نافذة البطاقة لمنع بيعها أو تفكيكها بالخطأ.</p>
+        <p><strong style="color:var(--text)">• التخصيص:</strong> اختر لقبك لتفعيل بونصاته، واشترِ أو فعّل خلفيات البوت لتظهر على الموقع والحلبة فوراً.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPECTATE MODAL -->
+  <div class="modal-backdrop" id="spectateModal" style="display:none">
+    <div class="modal modal-spectate">
+      <button class="modal-close" id="spectateModalClose">×</button>
+      <div class="row-between spec-topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="live-dot-pill" id="specLiveBadge">مباشر</span>
+          <h3 id="specTitle" style="margin:0">مشاهدة المباراة المباشرة</h3>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge" id="specModeBadge">PvP</span>
+          <span class="badge" id="specRound">جولة 1</span>
+          <button class="btn btn-outline btn-sm" id="btnSpecFullscreen" type="button">ملء الشاشة</button>
+          <button class="btn btn-outline btn-sm" id="btnSpecPause" type="button">إيقاف مؤقت</button>
+        </div>
+      </div>
+      <div id="specFlash" class="arena-flash" style="display:none;margin-bottom:8px"></div>
+      <div id="specWinnerBanner" class="result-banner" style="display:none;margin-bottom:10px">
+        <div id="specWinnerText"></div>
+      </div>
+      <div class="spec-main-grid">
+        <div class="spec-board-pane" id="specBody"></div>
+        <div class="spec-side-pane">
+        <div class="panel-box log-box">
+          <h4>أحداث المباراة</h4>
+          <div id="specLog" class="battle-log"></div>
+        </div>
+        <div class="panel-box match-chat-box">
+          <div class="row-between" style="margin-bottom:6px">
+            <h4 style="margin:0">دردشة المشاهدين</h4>
+            <span class="chat-status-pill" id="specChatStatus">مرتبط</span>
+          </div>
+          <div class="chat-messages match-chat-messages" id="specChatMessages">
+            <p class="muted small">لا توجد رسائل بعد.</p>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="specChatInput" placeholder="اكتب تعليقك أو شجع اللاعبين..." maxlength="400" />
+            <button class="btn btn-gold btn-sm" id="btnSendSpecChat" type="button">إرسال</button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRAVEYARD MODAL (Chronological) -->
+  <div class="modal-backdrop" id="graveyardModal" style="display:none">
+    <div class="modal modal-wide">
+      <button class="modal-close" id="graveyardModalClose" type="button">×</button>
+      <div class="row-between" style="margin-bottom:12px">
+        <h3 id="graveyardModalTitle" style="margin:0">المقبرة (بالترتيب الزمني)</h3>
+        <span class="badge" id="graveyardModalCount">0 بطاقة</span>
+      </div>
+      <div class="graveyard-grid" id="graveyardGrid"></div>
+    </div>
+  </div>
+
+  <!-- FULL CARD IMAGE LIGHTBOX -->
+  <div class="modal-backdrop full-card-backdrop" id="fullCardModal" style="display:none">
+    <div class="full-card-viewer">
+      <button class="modal-close full-card-close" id="fullCardClose" type="button">×</button>
+      <img id="fullCardImg" src="" alt="صورة البطاقة الكاملة" />
+      <div class="full-card-caption" id="fullCardCaption"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/standalone-bridge.js?v=50"></script>
+  <script src="/app.js?v=50"></script>
+</body>
+</html>

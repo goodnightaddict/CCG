@@ -1,0 +1,27 @@
+{
+  "name": "CCG v2 — لعبة بطاقات الأنمي",
+  "short_name": "CCG v2",
+  "description": "العب، افتح البكجات، وتسلق البرج مع مزامنة مباشرة مع بوت ديسكورد.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c0d10",
+  "theme_color": "#f97316",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
