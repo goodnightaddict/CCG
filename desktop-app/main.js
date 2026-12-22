@@ -170,6 +170,32 @@ ipcMain.handle('ccg:open-external', (_e, url) => {
   return false;
 });
 
+
+function getAuthFilePath() {
+  return path.join(app.getPath('userData'), 'auth.json');
+}
+
+ipcMain.on('ccg:get-auth-token', (e) => {
+  try {
+    const fp = getAuthFilePath();
+    if (fs.existsSync(fp)) {
+      const data = JSON.parse(fs.readFileSync(fp, 'utf8'));
+      e.returnValue = typeof data.token === 'string' ? data.token : '';
+      return;
+    }
+  } catch {}
+  e.returnValue = '';
+});
+
+ipcMain.on('ccg:set-auth-token', (_e, token) => {
+  try {
+    const fp = getAuthFilePath();
+    const t = typeof token === 'string' ? token.trim() : '';
+    if (t) fs.writeFileSync(fp, JSON.stringify({ token: t }), 'utf8');
+    else if (fs.existsSync(fp)) fs.unlinkSync(fp);
+  } catch {}
+});
+
 ipcMain.handle('ccg:open-pics-folder', () => {
   return shell.openPath(getPicsDir());
 });
