@@ -1,0 +1,14 @@
+{
+  "appId": "com.ccgv2.game",
+  "appName": "CCG v2",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#09090b"
+  }
+}
