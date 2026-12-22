@@ -1,0 +1,11 @@
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('ccgDesktop', {
+  isElectron: true,
+  setServerUrl: (url) => ipcRenderer.send('ccg:set-server-url', url),
+  getPicStats: () => ipcRenderer.invoke('ccg:get-pic-stats'),
+  clearPicCache: () => ipcRenderer.invoke('ccg:clear-pic-cache'),
+  openPicsFolder: () => ipcRenderer.invoke('ccg:open-pics-folder'),
+});
