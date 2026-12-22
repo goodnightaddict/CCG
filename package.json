@@ -1,0 +1,24 @@
+{
+  "name": "ccg-cookie-card-game",
+  "version": "1.0.0",
+  "description": "CCG (Cookie Card Game) — Data-driven Discord trading card game bot",
+  "main": "src/bot/index.js",
+  "scripts": {
+    "start": "node src/bot/notifyBot.js",
+    "register": "node src/bot/registerCommands.js",
+    "validate": "node src/loaders/validator.js",
+    "simulate": "node scripts/simulate.js",
+    "test": "node tests/smoke.test.js",
+    "start:legacy-bot": "node src/bot/index.js",
+    "register-commands": "node src/bot/registerCommands.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.65",
+    "better-sqlite3": "^11.5.0",
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
