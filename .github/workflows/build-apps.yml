@@ -1,0 +1,74 @@
+name: Build CCG v2 Standalone Apps (.exe & .apk)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Sync local UI & audio bundle (NO card images)
+        run: node scripts/sync-app-www.js
+
+      - name: Install desktop dependencies
+        working-directory: desktop-app
+        run: npm install
+
+      - name: Build Windows .exe (NSIS + Portable)
+        working-directory: desktop-app
+        run: npm run build:win
+
+      - name: Upload Windows .exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CCG-v2-Windows-EXE
+          path: |
+            desktop-app/dist/*.exe
+
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Sync local UI & audio bundle (NO card images)
+        run: node scripts/sync-app-www.js
+
+      - name: Install mobile dependencies & generate Android project
+        working-directory: mobile-app
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: mobile-app/android
+        run: ./gradlew assembleDebug
+
+      - name: Upload Android .apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CCG-v2-Android-APK
+          path: mobile-app/android/app/build/outputs/apk/debug/app-debug.apk
