@@ -125,7 +125,8 @@ function startApiServer({ rootDir, getLoader, db, getTitles, getServices, dailyC
   const webMiniGames = new Map();
   const localChatBuffer = [];
   const localMatchChatBuffers = new Map();
-  const cardImageCache = new Map(); // cardId -> Buffer (LRU max 160)
+  const cardImageCache = new Map();
+  const pendingAppLogins = new Map(); // appCode -> { status, token, user, expiresAt } // cardId -> Buffer (LRU max 160)
   const sseClients = new Set();
   const isSecureCookie = baseUrl.startsWith('https://') || String(process.env.COOKIE_SECURE || '').toLowerCase() === 'true';
   const secureAttr = isSecureCookie ? '; Secure' : '';
@@ -811,15 +812,51 @@ function startApiServer({ rootDir, getLoader, db, getTitles, getServices, dailyC
         return sendJson(res, 200, { messages, status });
       }
 
+      // --- Standalone App OAuth2 Start / Poll ---
+      if (pathname === '/api/auth/app/start' && req.method === 'GET') {
+        // Cleanup expired pending logins
+        const nowTs = Date.now();
+        for (const [k, v] of pendingAppLogins.entries()) {
+          if (!v || v.expiresAt < nowTs) pendingAppLogins.delete(k);
+        }
+        if (!clientId || !clientSecret) {
+          return sendJson(res, 503, { ok: false, error: 'إعدادات تسجيل الدخول بديسكورد غير مكتملة على الخادم.' });
+        }
+        const loginCode = crypto.randomBytes(16).toString('hex');
+        pendingAppLogins.set(loginCode, { status: 'pending', expiresAt: nowTs + 5 * 60 * 1000 });
+        return sendJson(res, 200, {
+          ok: true,
+          loginCode,
+          loginUrl: `${baseUrl}/api/auth/discord?app_code=${encodeURIComponent(loginCode)}`,
+        });
+      }
+
+      if (pathname === '/api/auth/app/poll' && req.method === 'GET') {
+        const loginCode = String(url.searchParams.get('code') || '').trim();
+        const entry = pendingAppLogins.get(loginCode);
+        if (!entry || entry.expiresAt < Date.now()) {
+          pendingAppLogins.delete(loginCode);
+          return sendJson(res, 200, { status: 'expired' });
+        }
+        if (entry.status === 'ready' && entry.token) {
+          pendingAppLogins.delete(loginCode);
+          return sendJson(res, 200, { status: 'ready', token: entry.token, user: entry.user });
+        }
+        return sendJson(res, 200, { status: 'pending' });
+      }
+
       // --- Discord OAuth2 ---
       if (pathname === '/api/auth/discord') {
         if (!clientId || !clientSecret) {
           res.writeHead(302, { Location: '/?auth_error=oauth_not_configured' });
           return res.end();
         }
+        const appCode = String(url.searchParams.get('app_code') || '').trim();
         const redirectUri = `${baseUrl}/api/auth/callback`;
-        const state = crypto.randomBytes(12).toString('hex');
-        const oauthUrl = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=identify&state=${state}`;
+        const state = appCode && pendingAppLogins.has(appCode)
+          ? `app_${appCode}`
+          : crypto.randomBytes(12).toString('hex');
+        const oauthUrl = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=identify&state=${encodeURIComponent(state)}`;
         res.writeHead(302, {
           Location: oauthUrl,
           'Set-Cookie': `ccg_oauth_state=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=300`,
@@ -873,6 +910,24 @@ function startApiServer({ rootDir, getLoader, db, getTitles, getServices, dailyC
           },
           secret
         );
+        const cbState = String(url.searchParams.get('state') || '').trim();
+        if (cbState.startsWith('app_')) {
+          const appCode = cbState.slice(4);
+          const entry = pendingAppLogins.get(appCode);
+          if (entry && entry.expiresAt >= Date.now()) {
+            entry.status = 'ready';
+            entry.token = sessionToken;
+            entry.user = {
+              id: String(user.id),
+              username: user.global_name || user.username || 'Player',
+              avatar: user.avatar
+                ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
+                : null,
+            };
+          }
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          return res.end(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تم تسجيل الدخول - CCG v2</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:system-ui,sans-serif;text-align:center;padding:24px"><div style="max-width:420px;background:#18181b;border:1px solid #f97316;border-radius:14px;padding:28px"><h2 style="margin:0 0 10px;color:#fb923c">تم تسجيل الدخول بنجاح</h2><p style="margin:0;color:#d4d4d8;line-height:1.7">يمكنك الآن إغلاق هذه الصفحة والعودة إلى تطبيق <strong>CCG v2</strong>.</p></div></body></html>`);
+        }
         res.writeHead(302, {
           Location: '/',
           'Set-Cookie': `ccg_session=${encodeURIComponent(sessionToken)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${7 * 24 * 3600}${secureAttr}`,
