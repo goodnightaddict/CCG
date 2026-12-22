@@ -1,16 +1,5 @@
 /**
- * CCG v2 Standalone Bridge (Project Ignis-style Lazy Card Art Cache + Standalone Discord OAuth2)
- *
- * - Runs as a no-op when served from the website itself (same-origin http/https).
- * - When running inside the standalone Desktop (.exe / Electron) or Mobile (.apk / Capacitor):
- *   1. Routes /api/* requests to the configured CCG server URL (default: http://ccg.freesrv.com).
- *   2. Attaches Authorization: Bearer <token> from localStorage on every API request.
- *   3. Handles Discord login via system browser + polling (/api/auth/app/start -> /api/auth/app/poll)
- *      so cookies are not needed across origins and login works on both .exe and .apk.
- *   4. Keeps all UI & audio assets bundled 100% locally inside the app (NO card images bundled).
- *   5. Lazily downloads card images only when displayed or searched and keeps them saved permanently:
- *      - Desktop (.exe): ccg-pic:// protocol backed by %APPDATA%/CCG-v2/pics/
- *      - Mobile (.apk): persistent Cache API (ccg-card-art-v1) on device storage.
+ * CCG v2 Standalone Bridge (Project Ignis-style Lazy Card Art Cache + Bulletproof Standalone Discord OAuth2)
  */
 (function () {
   'use strict';
@@ -31,14 +20,17 @@
   }
 
   function getServerUrl() {
-    const saved = (localStorage.getItem('ccg_server_url') || '').trim();
+    let saved = '';
+    try { saved = (localStorage.getItem('ccg_server_url') || '').trim(); } catch {}
     return (saved || DEFAULT_SERVER_URL).replace(/\/+$/, '');
   }
 
   function setServerUrl(url) {
     const clean = String(url || '').trim().replace(/\/+$/, '');
-    if (clean) localStorage.setItem('ccg_server_url', clean);
-    else localStorage.removeItem('ccg_server_url');
+    try {
+      if (clean) localStorage.setItem('ccg_server_url', clean);
+      else localStorage.removeItem('ccg_server_url');
+    } catch {}
     if (isElectron && window.ccgDesktop.setServerUrl) {
       window.ccgDesktop.setServerUrl(getServerUrl());
     }
@@ -46,20 +38,35 @@
   }
 
   function getAuthToken() {
-    return (localStorage.getItem(TOKEN_KEY) || '').trim();
+    if (isElectron && typeof window.ccgDesktop.getAuthToken === 'function') {
+      try {
+        const dt = String(window.ccgDesktop.getAuthToken() || '').trim();
+        if (dt) return dt;
+      } catch {}
+    }
+    try {
+      return (localStorage.getItem(TOKEN_KEY) || '').trim();
+    } catch {
+      return '';
+    }
   }
 
   function setAuthToken(token) {
     const t = String(token || '').trim();
-    if (t) localStorage.setItem(TOKEN_KEY, t);
-    else localStorage.removeItem(TOKEN_KEY);
+    try {
+      if (t) localStorage.setItem(TOKEN_KEY, t);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch {}
+    if (isElectron && typeof window.ccgDesktop.setAuthToken === 'function') {
+      try { window.ccgDesktop.setAuthToken(t); } catch {}
+    }
   }
 
   if (isElectron && window.ccgDesktop.setServerUrl) {
     window.ccgDesktop.setServerUrl(getServerUrl());
   }
 
-  // 1. Intercept fetch() so relative /api/* requests target the remote CCG server with Bearer token
+  // 1. Intercept fetch() so relative /api/* requests target the remote CCG server with plain Authorization header
   const origFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
     try {
@@ -69,12 +76,24 @@
           setAuthToken('');
         }
         const nextInit = { ...(init || {}) };
-        const headers = new Headers(nextInit.headers || {});
+        // Use plain object headers for maximum compatibility across Electron/Android WebView
+        const headers = {};
+        if (nextInit.headers) {
+          if (typeof nextInit.headers.forEach === 'function') {
+            nextInit.headers.forEach((v, k) => { headers[k] = v; });
+          } else {
+            Object.assign(headers, nextInit.headers);
+          }
+        }
         const token = getAuthToken();
-        if (token && !headers.has('Authorization')) {
-          headers.set('Authorization', 'Bearer ' + token);
+        if (token && !headers.Authorization && !headers.authorization) {
+          headers.Authorization = 'Bearer ' + token;
         }
         nextInit.headers = headers;
+        // Avoid same-origin credentials conflicts on cross-origin Bearer requests
+        if (nextInit.credentials === 'same-origin') {
+          nextInit.credentials = 'omit';
+        }
         return origFetch(getServerUrl() + urlStr, nextInit);
       }
       if (typeof input === 'string' && input.startsWith('/audio/')) {
@@ -104,12 +123,12 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'ccgStandaloneLoginOverlay';
-      el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(9,9,11,0.88);display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:system-ui,sans-serif;';
+      el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(9,9,11,0.9);display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:system-ui,sans-serif;';
       el.innerHTML = `
-        <div style="max-width:420px;width:100%;background:#18181b;border:1px solid #f97316;border-radius:12px;padding:24px;text-align:center;color:#f4f4f5">
+        <div style="max-width:440px;width:100%;background:#18181b;border:1px solid #f97316;border-radius:12px;padding:24px;text-align:center;color:#f4f4f5">
           <h3 style="margin:0 0 10px;color:#fb923c;font-size:18px">تسجيل الدخول عبر ديسكورد</h3>
-          <p id="ccgLoginOverlayMsg" style="margin:0 0 16px;color:#d4d4d8;font-size:14px;line-height:1.6"></p>
-          <button id="ccgLoginOverlayCancel" type="button" style="background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;border-radius:8px;padding:8px 18px;cursor:pointer;font-size:13px">إلغاء</button>
+          <p id="ccgLoginOverlayMsg" style="margin:0 0 16px;color:#d4d4d8;font-size:14px;line-height:1.7"></p>
+          <button id="ccgLoginOverlayCancel" type="button" style="background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;border-radius:8px;padding:8px 18px;cursor:pointer;font-size:13px">إغلاق</button>
         </div>
       `;
       document.body.appendChild(el);
@@ -125,15 +144,6 @@
     if (msgEl) msgEl.textContent = message;
     const btn = el.querySelector('#ccgLoginOverlayCancel');
     if (btn) btn.style.display = allowCancel ? 'inline-block' : 'none';
-  }
-
-  function hideLoginOverlay() {
-    if (_loginPollTimer) {
-      clearInterval(_loginPollTimer);
-      _loginPollTimer = null;
-    }
-    const el = document.getElementById('ccgStandaloneLoginOverlay');
-    if (el) el.remove();
   }
 
   function openExternalUrl(url) {
@@ -155,15 +165,19 @@
     }
     showLoginOverlay('جاري تجهيز رابط تسجيل الدخول...', true);
     try {
-      const res = await origFetch(getServerUrl() + '/api/auth/app/start');
+      const res = await origFetch(getServerUrl() + '/api/auth/app/start', { cache: 'no-store' });
+      if (res.status === 404) {
+        showLoginOverlay('خادم Wispbyte ما زال يعمل بالنسخة القديمة. ارفع ملف src/server/apiServer.js من آخر تحديث وأعد تشغيل الخادم ثم حاول مجدداً.', true);
+        return;
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok || !data.loginCode || !data.loginUrl) {
-        showLoginOverlay(data.error || 'تعذر بدء تسجيل الدخول. تأكد من تشغيل الخادم واتصالك بالإنترنت.', true);
+        showLoginOverlay(data.error || 'تعذر بدء تسجيل الدخول. تأكد من تشغيل الخادم وإعدادات OAuth.', true);
         return;
       }
 
       openExternalUrl(data.loginUrl);
-      showLoginOverlay('تم فتح المتصفح لإكمال تسجيل الدخول بديسكورد. بمجرد التأكيد سيعمل التطبيق تلقائياً...', true);
+      showLoginOverlay('تم فتح المتصفح لإكمال تسجيل الدخول بديسكورد. بعد الضغط على منح الصلاحية وظهور رسالة النجاح في المتصفح سيتم تسجيل دخولك تلقائياً هنا...', true);
 
       const startedAt = Date.now();
       _loginPollTimer = setInterval(async () => {
@@ -174,25 +188,29 @@
           return;
         }
         try {
-          const pr = await origFetch(getServerUrl() + '/api/auth/app/poll?code=' + encodeURIComponent(data.loginCode));
+          const pr = await origFetch(
+            getServerUrl() + '/api/auth/app/poll?code=' + encodeURIComponent(data.loginCode),
+            { cache: 'no-store' }
+          );
           const pd = await pr.json().catch(() => ({}));
           if (pd.status === 'ready' && pd.token) {
+            clearInterval(_loginPollTimer);
+            _loginPollTimer = null;
             setAuthToken(pd.token);
-            hideLoginOverlay();
-            location.reload();
+            showLoginOverlay('تم تسجيل الدخول بنجاح. جاري تحميل حسابك...', false);
+            setTimeout(() => location.reload(), 250);
           } else if (pd.status === 'expired') {
             showLoginOverlay('انتهت صلاحية جلسة تسجيل الدخول. حاول مرة أخرى.', true);
             clearInterval(_loginPollTimer);
             _loginPollTimer = null;
           }
         } catch {}
-      }, 2000);
+      }, 1500);
     } catch {
       showLoginOverlay('تعذر الاتصال بالخادم (' + getServerUrl() + '). تأكد أن السيرفر يعمل.', true);
     }
   }
 
-  // Capture-phase click interceptor for all Discord login links
   document.addEventListener('click', (ev) => {
     const a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
     if (!a) return;
@@ -204,7 +222,7 @@
     }
   }, true);
 
-  // 4. Project Ignis-style Lazy Card Art Loader (Downloads once, stays permanently)
+  // 4. Project Ignis-style Lazy Card Art Loader
   const blobUrlMemo = new Map();
 
   async function resolveMobileCachedCard(apiPath) {
